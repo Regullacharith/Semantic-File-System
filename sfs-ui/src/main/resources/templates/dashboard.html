@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SFS — Semantic File System</title>
+    <link rel="stylesheet" th:href="@{/css/v2.css}">
+</head>
+<body>
+<header>
+    <div class="brand">
+        <h1>SFS</h1>
+        <span class="version" id="version-pill">V2.0</span>
+    </div>
+    <nav>
+        <a href="/" class="active">Dashboard</a>
+        <a href="/memory-db">Memory DB</a>
+    </nav>
+    <div class="credential">
+        <span>credential</span>
+        <select id="credential">
+            <option value="operator">operator</option>
+            <option value="reader">reader</option>
+            <option value="custodian">custodian</option>
+        </select>
+    </div>
+</header>
+
+<main>
+    <section class="panel" id="panel-import">
+        <h2>Import</h2>
+        <textarea id="import-content" placeholder="Paste UTF-8 text (or a .sfs semantic file to re-analyze it)…"></textarea>
+        <div class="row" style="margin-top:10px;">
+            <input type="text" id="import-name" class="grow" placeholder="file name (e.g. report.txt)">
+            <button id="btn-import">Import and analyze</button>
+            <input type="file" id="import-file" style="display:none;">
+            <button id="btn-import-file" title="load a local text or .sfs file into the box">Load file…</button>
+        </div>
+        <div class="output" id="import-output"></div>
+    </section>
+
+    <section class="panel" id="panel-search">
+        <h2>Search</h2>
+        <div class="row">
+            <input type="text" id="search-text" class="grow"
+                   placeholder="meaning-based query or an exact sfs-obj-… identifier">
+            <button id="btn-search">Search</button>
+        </div>
+        <div class="output" id="search-output"></div>
+    </section>
+
+    <div class="grid-two">
+        <section class="panel" id="panel-reconstruct">
+            <h2>Reconstruct</h2>
+            <div class="row">
+                <input type="text" id="reconstruct-id" class="grow" placeholder="sfs-obj-…">
+                <button id="btn-reconstruct">Reconstruct</button>
+            </div>
+            <div class="row" style="margin-top:10px;">
+                <input type="text" id="job-id" class="grow" placeholder="job-… (optional: inspect a job)">
+                <button id="btn-job">Refresh job</button>
+            </div>
+            <div class="output" id="reconstruct-output"></div>
+        </section>
+
+        <section class="panel" id="panel-evaluate">
+            <h2>Evaluate</h2>
+            <div class="row">
+                <input type="text" id="evaluate-job" class="grow" placeholder="job-…">
+                <button id="btn-evaluate">Fidelity report</button>
+            </div>
+            <div class="widgets" id="evaluation-widgets" style="margin-top:14px;"></div>
+            <div class="output" id="evaluate-output"></div>
+        </section>
+    </div>
+
+    <section class="panel" id="panel-object">
+        <h2>Object</h2>
+        <div class="row">
+            <input type="text" id="object-id" class="grow" placeholder="sfs-obj-…">
+            <button id="btn-object">Load</button>
+            <button id="btn-memorize">Memorize</button>
+            <button id="btn-semantic-file">Download .sfs</button>
+            <button id="btn-restore" class="danger">Restore</button>
+            <button id="btn-delete" class="danger">Delete raw</button>
+            <button id="btn-purge" class="danger">Purge raw</button>
+        </div>
+        <div class="output" id="object-output"></div>
+        <p class="hint">
+            Delete moves raw bytes behind a gate; purge releases them permanently and needs the
+            custodian credential. Both require the confirmation below.
+        </p>
+        <div class="row">
+            <input type="text" id="confirm-id" class="grow" placeholder="type the object id again to confirm destructive functions">
+        </div>
+    </section>
+</main>
+
+<footer>
+    <span id="footer-version">Semantic File System</span>
+    <span>single dashboard · everything on one page</span>
+</footer>
+
+<script th:src="@{/js/dashboard.js}"></script>
+</body>
+</html>

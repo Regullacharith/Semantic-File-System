@@ -36,7 +36,7 @@ public class EngineWiringConfiguration {
 
     @Bean
     public InMemorySemanticRecordStore semanticRecordStore(
-            com.sfs.core.dna.DnaRepository dnaRepository) {
+            com.sfs.engine.representation.dna.DnaRepository dnaRepository) {
         return new InMemorySemanticRecordStore(dnaRepository);
     }
 
@@ -52,7 +52,7 @@ public class EngineWiringConfiguration {
 
     @Bean(destroyMethod = "close")
     public H2MemoryDatabase memoryDatabase(
-            @org.springframework.beans.factory.annotation.Value("${sfs.memory.path:data/sfs-memory}")
+            @org.springframework.beans.factory.annotation.Value("${sfs.memory.path:${user.home}/.sfs/memory}")
             String memoryPath) {
         boolean absolute = memoryPath.matches("^[A-Za-z]:[\\\\/].*")
                 || memoryPath.startsWith("/")
@@ -70,7 +70,7 @@ public class EngineWiringConfiguration {
     }
 
     @Bean
-    public com.sfs.core.dna.DnaRepository dnaRepository(H2MemoryDatabase memoryDatabase,
+    public com.sfs.engine.representation.dna.DnaRepository dnaRepository(H2MemoryDatabase memoryDatabase,
                                                         VectorIndex vectorIndex) {
         return new MemoryDnaRepository(memoryDatabase, vectorIndex);
     }
@@ -93,43 +93,43 @@ public class EngineWiringConfiguration {
     }
 
     @Bean
-    public com.sfs.core.rules.RuleRepository ruleRepository(
+    public com.sfs.engine.rules.RuleRepository ruleRepository(
             H2MemoryDatabase memoryDatabase) {
-        com.sfs.core.rules.RuleRepository repository = new com.sfs.core.rules.RuleRepository();
-        for (com.sfs.core.rules.RuleSet loaded : memoryDatabase.loadRuleSets()) {
+        com.sfs.engine.rules.RuleRepository repository = new com.sfs.engine.rules.RuleRepository();
+        for (com.sfs.engine.rules.RuleSet loaded : memoryDatabase.loadRuleSets()) {
             repository.save(loaded, java.time.Instant.now());
         }
         repository.setDerivationSink(set -> memoryDatabase.saveRuleSet(
                 set.objectId(), set.dnaVersion(),
-                com.sfs.core.rules.RuleSetCanonical.serialize(set),
-                com.sfs.core.rules.RuleSetCanonical.integrityHash(set),
+                com.sfs.engine.rules.RuleSetCanonical.serialize(set),
+                com.sfs.engine.rules.RuleSetCanonical.integrityHash(set),
                 java.time.Instant.now()));
         return repository;
     }
 
     @Bean
-    public com.sfs.core.rules.ReconstructionPlanner reconstructionPlanner(
-            com.sfs.core.rules.RuleRepository ruleRepository) {
-        return new com.sfs.core.rules.ReconstructionPlanner(ruleRepository);
+    public com.sfs.engine.rules.ReconstructionPlanner reconstructionPlanner(
+            com.sfs.engine.rules.RuleRepository ruleRepository) {
+        return new com.sfs.engine.rules.ReconstructionPlanner(ruleRepository);
     }
 
     @Bean
-    public com.sfs.reconstruction.SFSReconstructionModel reconstructionModel() {
+    public com.sfs.reconstruction.model.SFSReconstructionModel reconstructionModel() {
         return new com.sfs.reconstruction.model.DeterministicBaselineRenderer();
     }
 
     @Bean(destroyMethod = "shutdown")
     public com.sfs.reconstruction.engine.ReconstructionEngine reconstructionEngine(
-            com.sfs.core.dna.DnaRepository dnaRepository,
-            com.sfs.core.rules.ReconstructionPlanner reconstructionPlanner,
-            com.sfs.reconstruction.SFSReconstructionModel reconstructionModel,
+            com.sfs.engine.representation.dna.DnaRepository dnaRepository,
+            com.sfs.engine.rules.ReconstructionPlanner reconstructionPlanner,
+            com.sfs.reconstruction.model.SFSReconstructionModel reconstructionModel,
             com.sfs.contracts.file.FileService fileService) {
         return new com.sfs.reconstruction.engine.ReconstructionEngine(
                 new com.sfs.reconstruction.engine.DnaRuleLoader(
                         dnaRepository, fileService),
                 reconstructionPlanner,
                 reconstructionModel,
-                new com.sfs.reconstruction.PlanConstraintInterface(),
+                new com.sfs.reconstruction.model.PlanConstraintInterface(),
                 new com.sfs.reconstruction.engine.ReconstructionPostProcessor(),
                 new com.sfs.reconstruction.engine.ReconstructionArtifactFactory());
     }
@@ -138,7 +138,7 @@ public class EngineWiringConfiguration {
     public com.sfs.contracts.evaluation.EvaluationService evaluationService(
             com.sfs.contracts.reconstruction.ReconstructionService reconstructionService,
             com.sfs.lifecycle.store.RawContentStore rawContentStore,
-            com.sfs.core.dna.DnaRepository dnaRepository) {
+            com.sfs.engine.representation.dna.DnaRepository dnaRepository) {
         return new com.sfs.evaluation.FidelityEvaluationService(
                 reconstructionService, rawContentStore, dnaRepository);
     }
@@ -196,18 +196,63 @@ public class EngineWiringConfiguration {
         };
     }
 
+    @Bean
+    public com.sfs.app.automation.AutomationOrchestrator automationOrchestrator(
+            FileLifecycleManager fileLifecycleManager,
+            com.sfs.contracts.reconstruction.ReconstructionService reconstructionService,
+            com.sfs.contracts.evaluation.EvaluationService evaluationService,
+            com.sfs.engine.representation.dna.DnaRepository dnaRepository) {
+        return new com.sfs.app.automation.AutomationOrchestrator(
+                fileLifecycleManager, reconstructionService, evaluationService,
+                dnaRepository);
+    }
+
+    @Bean
+    public com.sfs.app.automation.SemanticFileService semanticFileService(
+            FileLifecycleManager fileLifecycleManager,
+            com.sfs.lifecycle.store.RawContentStore rawContentStore,
+            com.sfs.engine.representation.dna.DnaRepository dnaRepository) {
+        return new com.sfs.app.automation.SemanticFileService(
+                fileLifecycleManager, rawContentStore, dnaRepository);
+    }
+
+    @Bean
+    public AnalysisCompletionListener automationCompletionListener(
+            AnalysisCompletionListener lifecycleCompletionListener,
+            com.sfs.app.automation.AutomationOrchestrator automationOrchestrator) {
+        return new AnalysisCompletionListener() {
+
+            @Override
+            public void onAnalysisSuccess(String objectId, String dnaVersion, Long durationMs) {
+                lifecycleCompletionListener.onAnalysisSuccess(objectId, dnaVersion, durationMs);
+                automationOrchestrator.onAnalysisSuccess(objectId, dnaVersion, durationMs);
+            }
+
+            @Override
+            public void onAnalysisReused(String objectId, String dnaVersion) {
+                lifecycleCompletionListener.onAnalysisReused(objectId, dnaVersion);
+            }
+
+            @Override
+            public void onAnalysisFailure(String objectId, String reason) {
+                lifecycleCompletionListener.onAnalysisFailure(objectId, reason);
+                automationOrchestrator.onAnalysisFailure(objectId, reason);
+            }
+        };
+    }
+
     @Bean(destroyMethod = "close")
     public SemanticEngine semanticEngine(AnalysisInputProvider analysisInputProvider,
                                          AdapterResolver adapterResolver,
                                          InMemorySemanticRecordStore semanticRecordStore,
                                          AnalysisCache analysisCache,
                                          AnalysisLevelPolicy analysisLevelPolicy,
-                                         AnalysisCompletionListener lifecycleCompletionListener,
+                                         AnalysisCompletionListener automationCompletionListener,
                                          Clock sfsClock,
                                          com.sfs.contracts.security.SecretVault secretVault) {
         return new SemanticEngine(analysisInputProvider, adapterResolver,
                 semanticRecordStore, analysisCache,
-                analysisLevelPolicy, lifecycleCompletionListener, sfsClock,
+                analysisLevelPolicy, automationCompletionListener, sfsClock,
                 secretVault);
     }
 
@@ -224,14 +269,14 @@ public class EngineWiringConfiguration {
     @Bean
     public com.sfs.security.KeyManager keyManager(
             @org.springframework.beans.factory.annotation.Value(
-                    "${sfs.security.keys-dir:data/sfs-keys}") java.nio.file.Path keysDir) {
+                    "${sfs.security.keys-dir:${user.home}/.sfs/keys}") java.nio.file.Path keysDir) {
         return new com.sfs.security.FileKeyManager(keysDir);
     }
 
     @Bean
     public com.sfs.contracts.security.SecretVault secretVault(
             @org.springframework.beans.factory.annotation.Value(
-                    "${sfs.security.secure-dir:data/sfs-secure}") java.nio.file.Path secureDir,
+                    "${sfs.security.secure-dir:${user.home}/.sfs/secure}") java.nio.file.Path secureDir,
             com.sfs.security.KeyManager keyManager) {
         return new com.sfs.security.FileEncryptedSecureStore(secureDir, keyManager);
     }
@@ -264,9 +309,9 @@ public class EngineWiringConfiguration {
             com.sfs.security.SecurityAuditLog securityAuditLog) {
         return new com.sfs.security.PolicySecuritySettingsService(securityPolicyEngine,
                 securityAuditLog,
-                "AES-256-GCM master key held under data/sfs-keys, separate from the "
-                        + "ciphertext stored under data/sfs-secure; the key never "
-                        + "lives with the ciphertext it protects.");
+                "AES-256-GCM master key held under the user profile (~/.sfs/keys), "
+                        + "separate from the ciphertext stored under (~/.sfs/secure); "
+                        + "the key never lives with the ciphertext it protects.");
     }
 
     @Bean

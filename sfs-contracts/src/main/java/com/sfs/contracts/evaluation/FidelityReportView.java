@@ -6,9 +6,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
-/**
- * Measured fidelity of one reconstruction, compared against its original.
- */
 public record FidelityReportView(
         String jobId,
         String objectId,
@@ -22,9 +19,6 @@ public record FidelityReportView(
         String evaluatorVersion,
         Instant evaluatedAt) {
 
-    /**
-     * Canonical constructor.
-     */
     public FidelityReportView {
         Objects.requireNonNull(jobId, "jobId must not be null");
         Objects.requireNonNull(objectId, "objectId must not be null");
@@ -80,7 +74,6 @@ public record FidelityReportView(
         return (int) Math.round(scoreFor(dimension) * 100);
     }
 
-    /** @return critical fact score as a whole percentage */
     public int criticalFactPercent() {
         return (int) Math.round(criticalFactScore * 100);
     }

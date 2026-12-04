@@ -11,7 +11,7 @@ public record ParsedQuery(
         List<String> terms,
         String exactObjectId) {
 
-    private static final Pattern OBJECT_ID = Pattern.compile("^sfs-obj-[0-9]{4}-[a-zA-Z0-9]+$");
+    private static final Pattern OBJECT_ID = Pattern.compile("^sfs-obj-[a-z0-9]{26}$");
 
     public ParsedQuery {
         Objects.requireNonNull(originalText, "originalText must not be null");

@@ -1,6 +1,6 @@
 package com.sfs.evaluation;
 
-import com.sfs.core.dna.StructureNode;
+import com.sfs.engine.representation.dna.StructureNode;
 
 import java.util.ArrayList;
 import java.util.List;

@@ -2,20 +2,11 @@ package com.sfs.contracts.file;
 
 import java.util.Objects;
 
-/**
- * Outcome of a file lifecycle operation.
- * @param successful whether the operation was accepted
- * @param objectId   the affected Object ID, or null when import validation failed before one was assigned
- * @param message    human-readable outcome, safe to display, never blank
- */
 public record FileOperationResult(
         boolean successful,
         String objectId,
         String message) {
 
-    /**
-     * Canonical constructor.
-     */
     public FileOperationResult {
         Objects.requireNonNull(message, "message must not be null");
 
@@ -29,9 +20,6 @@ public record FileOperationResult(
         return new FileOperationResult(true, objectId, message);
     }
 
-    /**
-     * Creates a failed outcome.
-     */
     public static FileOperationResult failure(String message) {
         return new FileOperationResult(false, null, message);
     }

@@ -40,8 +40,11 @@ public class ApplicationServiceConfiguration {
     }
 
     @Bean
-    public SearchApplicationService searchApplicationService(SearchService searchService) {
-        return new SearchApplicationService(searchService);
+    public SearchApplicationService searchApplicationService(
+            SearchService searchService,
+            com.sfs.app.automation.AutomationOrchestrator automationOrchestrator) {
+        return new SearchApplicationService(searchService,
+                (objectId, exactLookup) -> automationOrchestrator.reconstructIfNeeded(objectId));
     }
 
     @Bean

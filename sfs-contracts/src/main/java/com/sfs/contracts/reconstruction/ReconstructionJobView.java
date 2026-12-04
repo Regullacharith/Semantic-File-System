@@ -4,9 +4,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * A reconstruction job and its provenance.
- */
 public record ReconstructionJobView(
         String jobId,
         String objectId,
@@ -22,9 +19,6 @@ public record ReconstructionJobView(
         List<ConstraintFinding> constraintFindings,
         String failureReason) {
 
-    /**
-     * Canonical constructor.
-     */
     public ReconstructionJobView {
         Objects.requireNonNull(jobId, "jobId must not be null");
         Objects.requireNonNull(objectId, "objectId must not be null");

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.sfs</groupId>
+        <artifactId>sfs-engine</artifactId>
+        <version>2.0.1</version>
+    </parent>
+
+    <artifactId>sfs-analysis</artifactId>
+    <packaging>jar</packaging>
+
+    <name>SFS Engine</name>
+    <description>
+        Semantic analysis pipeline: facts, entities, relationships, structure, style, embeddings and protected-value handling.
+    </description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.sfs</groupId>
+            <artifactId>sfs-contracts</artifactId>
+        
+        </dependency>
+        <dependency>
+            <groupId>com.sfs</groupId>
+            <artifactId>sfs-adapters</artifactId>
+        
+        </dependency>
+        <dependency>
+            <groupId>com.sfs</groupId>
+            <artifactId>sfs-semantic-representation-system</artifactId>
+        
+        </dependency>
+        <dependency>
+            <groupId>com.sfs</groupId>
+            <artifactId>sfs-security</artifactId>
+        
+        </dependency>
+
+    </dependencies>
+
+</project>

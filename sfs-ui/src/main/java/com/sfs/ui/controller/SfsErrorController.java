@@ -3,8 +3,6 @@ package com.sfs.ui.controller;
 import com.sfs.app.api.error.ApiErrorCode;
 import com.sfs.app.api.error.ApiErrorResponse;
 import com.sfs.ui.view.ErrorViewModel;
-import com.sfs.ui.view.NavigationItem;
-import com.sfs.ui.view.PageViewModel;
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
@@ -61,7 +59,6 @@ public class SfsErrorController implements ErrorController {
                 null,
                 com.sfs.ui.config.TraceIdFilter.requestShape(request)));
 
-        model.addAttribute(ATTR_PAGE, PageViewModel.of(error.title(), NavigationItem.HOME));
         model.addAttribute(ATTR_ERROR, error);
 
         return VIEW_ERROR;

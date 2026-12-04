@@ -1,6 +1,6 @@
 package com.sfs.evaluation;
 
-import com.sfs.core.dna.SemanticDna;
+import com.sfs.engine.representation.dna.SemanticDna;
 
 import java.util.HashSet;
 import java.util.Set;

@@ -6,10 +6,10 @@ import java.util.regex.Pattern;
 public final class ObjectId {
 
     public static final String FORMAT_DESCRIPTION =
-            "sfs-obj-<4 digits>-<alphanumeric suffix>";
+            "sfs-obj-<26 lowercase alphanumeric characters>";
 
     private static final Pattern PATTERN =
-            Pattern.compile("^sfs-obj-[0-9]{4}-[a-zA-Z0-9]{1,32}$");
+            Pattern.compile("^sfs-obj-[a-z0-9]{26}$");
 
     private static final int MAX_LENGTH = 64;
 

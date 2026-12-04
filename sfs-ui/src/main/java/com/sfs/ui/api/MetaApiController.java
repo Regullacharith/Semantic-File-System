@@ -15,11 +15,11 @@ public class MetaApiController {
     private final com.sfs.app.service.FileApplicationService fileApplicationService;
     private final com.sfs.adapters.registry.AdapterRegistry adapterRegistry;
     private final com.sfs.adapters.resolve.AdapterResolver adapterResolver;
-    private final com.sfs.core.rules.RuleRepository ruleRepository;
+    private final com.sfs.engine.rules.RuleRepository ruleRepository;
     private final com.sfs.memory.H2MemoryDatabase memoryDatabase;
     private final com.sfs.memory.VectorIndex vectorIndex;
     private final com.sfs.contracts.search.SearchService searchService;
-    private final com.sfs.reconstruction.SFSReconstructionModel reconstructionModel;
+    private final com.sfs.reconstruction.model.SFSReconstructionModel reconstructionModel;
     private final com.sfs.reconstruction.engine.ReconstructionEngine reconstructionEngine;
     private final com.sfs.contracts.evaluation.EvaluationService evaluationService;
     private final com.sfs.security.SecurityPolicyEngine securityPolicyEngine;
@@ -33,11 +33,11 @@ public class MetaApiController {
     public MetaApiController(com.sfs.app.service.FileApplicationService fileApplicationService,
                              com.sfs.adapters.registry.AdapterRegistry adapterRegistry,
                              com.sfs.adapters.resolve.AdapterResolver adapterResolver,
-                             com.sfs.core.rules.RuleRepository ruleRepository,
+                             com.sfs.engine.rules.RuleRepository ruleRepository,
                              com.sfs.memory.H2MemoryDatabase memoryDatabase,
                              com.sfs.memory.VectorIndex vectorIndex,
                              com.sfs.contracts.search.SearchService searchService,
-                             com.sfs.reconstruction.SFSReconstructionModel reconstructionModel,
+                             com.sfs.reconstruction.model.SFSReconstructionModel reconstructionModel,
                              com.sfs.reconstruction.engine.ReconstructionEngine reconstructionEngine,
                              com.sfs.contracts.evaluation.EvaluationService evaluationService,
                              com.sfs.security.SecurityPolicyEngine securityPolicyEngine,
@@ -67,10 +67,10 @@ public class MetaApiController {
     }
 
 
-    private static final String API_VERSION = "v1";
-    private static final String CONTRACTS_VERSION = "0.1";
-    private static final String DNA_SCHEMA_VERSION = "sfs-dna/0.2";
-    private static final String RULES_VERSION = "sfs-rules/0.1";
+    private static final String API_VERSION = "v2";
+    private static final String CONTRACTS_VERSION = "2.0";
+    private static final String DNA_SCHEMA_VERSION = "sfs-dna/0.3";
+    private static final String RULES_VERSION = "sfs-rules/0.3";
 
     @GetMapping("/health")
     public Map<String, Object> health() {
@@ -92,7 +92,7 @@ public class MetaApiController {
         body.put("contractsVersion", CONTRACTS_VERSION);
         body.put("dnaSchemaVersion", DNA_SCHEMA_VERSION);
         body.put("rulesVersion", RULES_VERSION);
-        body.put("milestone", "M14 — Infrastructure / Observability / Testing");
+        body.put("milestone", "V2.0 — Semantic File System");
         body.put("enforcedSubsystems",
                 java.util.List.of("file-lifecycle", "semantic-engine", "adapter-framework",
                         "semantic-representation", "reconstruction-rules", "memory-system",
@@ -100,7 +100,7 @@ public class MetaApiController {
                         "reconstruction-engine", "evaluation-fidelity",
                         "security-privacy", "infrastructure-observability"));
         body.put("rules", Map.of(
-                "schemaVersion", com.sfs.core.rules.RuleSetCanonical.RULES_SCHEMA_VERSION,
+                "schemaVersion", com.sfs.engine.rules.RuleSetCanonical.RULES_SCHEMA_VERSION,
                 "boundRuleSets", ruleRepository.size(),
                 "planReuses", ruleRepository.hits(),
                 "planDerivations", ruleRepository.derivations(),
@@ -129,7 +129,7 @@ public class MetaApiController {
         Map<String, Object> evaluation = new java.util.LinkedHashMap<>();
         evaluation.put("evaluator", com.sfs.evaluation.FidelityEvaluator.EVALUATOR_VERSION);
         evaluation.put("dimensions", java.util.List.of("SEMANTIC", "STRUCTURAL",
-                "FACTUAL", "ENTITY", "RELATIONSHIP", "COMPLETENESS"));
+                "FACTUAL", "ENTITY", "RELATIONSHIP", "COMPLETENESS", "UNSUPPORTED"));
         evaluation.put("criticalFactChecks", "explicit");
         evaluation.put("calibration", "stated confidence vs observed survival, per bin");
         body.put("evaluation", evaluation);
@@ -137,8 +137,8 @@ public class MetaApiController {
         security.put("detector", "sfs-security/0.1");
         security.put("policyTypes", securityPolicyEngine.policies().size());
         security.put("storedSecrets", secretVault.size());
-        security.put("keyStorage", "master key under data/sfs-keys, ciphertext under "
-                + "data/sfs-secure; keys are never stored with ciphertext");
+        security.put("keyStorage", "master key under the user profile (~/.sfs/keys), "
+                + "ciphertext under (~/.sfs/secure); keys are never stored with ciphertext");
         security.put("passwordPolicy", "non-reversible by default");
         security.put("auditEvents", securityAuditLog.totalEvents());
         security.put("secureStoreBytes", fileSizeOf(secureStore.storeFile()));

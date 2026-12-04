@@ -18,6 +18,7 @@ public record FidelityReport(
         EntityScore entity,
         RelationshipScore relationship,
         CompletenessScore completeness,
+        UnsupportedScore unsupported,
         List<ErrorCategory> errors,
         List<CalibrationRecord> calibration,
         double overallFidelity,
@@ -36,6 +37,7 @@ public record FidelityReport(
         Objects.requireNonNull(entity, "entity must not be null");
         Objects.requireNonNull(relationship, "relationship must not be null");
         Objects.requireNonNull(completeness, "completeness must not be null");
+        Objects.requireNonNull(unsupported, "unsupported must not be null");
         errors = errors == null ? List.of() : List.copyOf(errors);
         calibration = calibration == null ? List.of() : List.copyOf(calibration);
         Objects.requireNonNull(evaluatorVersion, "evaluatorVersion must not be null");
@@ -57,6 +59,7 @@ public record FidelityReport(
         scores.put(FidelityDimension.ENTITY, entity.toDimensionScore());
         scores.put(FidelityDimension.RELATIONSHIP, relationship.toDimensionScore());
         scores.put(FidelityDimension.COMPLETENESS, completeness.toDimensionScore());
+        scores.put(FidelityDimension.UNSUPPORTED, unsupported.toDimensionScore());
         return Map.copyOf(scores);
     }
 

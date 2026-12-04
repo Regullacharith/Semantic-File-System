@@ -45,7 +45,7 @@ public final class TraceIdFilter extends OncePerRequestFilter {
     private static boolean isLiteralSegment(String segment) {
         return SAFE_SEGMENTS.contains(segment)
                 || segment.matches("[a-z][a-z-]+")
-                || segment.matches("sfs-obj-[0-9]{4}-[0-9a-z]+")
+                || segment.matches("sfs-obj-[a-z0-9]{26}")
                 || segment.matches("job-[0-9]+")
                 || segment.matches("sfs-ref-[0-9a-f]+");
     }

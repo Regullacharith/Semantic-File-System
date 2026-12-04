@@ -1,8 +1,8 @@
 package com.sfs.memory;
 
-import com.sfs.core.dna.DnaRepository;
-import com.sfs.core.dna.StoredDna;
-import com.sfs.core.dna.SemanticDna;
+import com.sfs.engine.representation.dna.DnaRepository;
+import com.sfs.engine.representation.dna.StoredDna;
+import com.sfs.engine.representation.dna.SemanticDna;
 
 import java.time.Instant;
 import java.util.List;

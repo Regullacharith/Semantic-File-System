@@ -2,17 +2,19 @@ package com.sfs.lifecycle.identity;
 
 import com.sfs.core.identity.ObjectId;
 
-import java.util.concurrent.atomic.AtomicLong;
+import java.security.SecureRandom;
 import java.util.function.Predicate;
 import java.util.random.RandomGenerator;
 
 public final class ObjectIdService {
 
-    private final AtomicLong sequence = new AtomicLong();
+    private static final String ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyz";
+    private static final int SUFFIX_LENGTH = 26;
+
     private final RandomGenerator random;
 
     public ObjectIdService() {
-        this(RandomGenerator.of("L64X128MixRandom"));
+        this(new SecureRandom());
     }
 
     public ObjectIdService(RandomGenerator random) {
@@ -26,14 +28,12 @@ public final class ObjectIdService {
     public ObjectId nextUnique(Predicate<String> taken) {
         String candidate;
         do {
-            candidate = "sfs-obj-%04d-%08x".formatted(
-                    sequence.incrementAndGet(),
-                    random.nextLong() & 0xFFFFFFFFL);
+            StringBuilder suffix = new StringBuilder(SUFFIX_LENGTH);
+            for (int i = 0; i < SUFFIX_LENGTH; i++) {
+                suffix.append(ALPHABET.charAt(random.nextInt(ALPHABET.length())));
+            }
+            candidate = "sfs-obj-" + suffix;
         } while (taken.test(candidate));
         return ObjectId.of(candidate);
-    }
-
-    public long allocatedCount() {
-        return sequence.get();
     }
 }

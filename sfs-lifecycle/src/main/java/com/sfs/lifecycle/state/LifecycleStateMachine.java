@@ -15,7 +15,8 @@ public final class LifecycleStateMachine {
     public LifecycleStateMachine() {
         legalSourceStates.put(LifecycleEventType.REGISTRATION_RECORDED, Set.of());
         legalSourceStates.put(LifecycleEventType.ANALYSIS_STARTED,
-                Set.of(FileState.REGISTERED, FileState.FAILED));
+                Set.of(FileState.REGISTERED, FileState.MEMORY_COMMITTED,
+                        FileState.FAILED));
         legalSourceStates.put(LifecycleEventType.ANALYSIS_SUCCEEDED, Set.of(FileState.ANALYZING));
         legalSourceStates.put(LifecycleEventType.ANALYSIS_FAILED, Set.of(FileState.ANALYZING));
         legalSourceStates.put(LifecycleEventType.ANALYSIS_REFUSED, allStates());

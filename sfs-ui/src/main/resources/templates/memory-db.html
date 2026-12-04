@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SFS — Memory DB</title>
+    <link rel="stylesheet" th:href="@{/css/v2.css}">
+</head>
+<body>
+<header>
+    <div class="brand">
+        <h1>SFS</h1>
+        <span class="version" id="version-pill">V2.0</span>
+    </div>
+    <nav>
+        <a href="/">Dashboard</a>
+        <a href="/memory-db" class="active">Memory DB</a>
+    </nav>
+    <div class="credential">
+        <span>credential</span>
+        <select id="credential">
+            <option value="operator">operator</option>
+            <option value="reader">reader</option>
+            <option value="custodian">custodian</option>
+        </select>
+    </div>
+</header>
+
+<main>
+    <section class="panel">
+        <h2>Memory DB</h2>
+        <div class="stat-cards" id="stat-cards"></div>
+        <div class="output" id="memory-output"></div>
+        <div id="object-table"></div>
+        <p class="hint">
+            The Memory DB persists under your user profile and survives refreshes and restarts.
+            Semantic records are committed by the automatic pipeline; raw bytes stay until you
+            delete and purge them.
+        </p>
+    </section>
+</main>
+
+<footer>
+    <span id="footer-version">Semantic File System</span>
+    <span>memory database · everything stored, nothing assumed</span>
+</footer>
+
+<script>
+    'use strict';
+
+    const credential = () => document.getElementById('credential').value;
+
+    async function api(method, path) {
+        const response = await fetch(path, {
+            method,
+            headers: {'X-SFS-Credential': credential()},
+        });
+        const text = await response.text();
+        let parsed = null;
+        try {
+            parsed = text ? JSON.parse(text) : null;
+        } catch (ignored) {
+            parsed = {};
+        }
+        return {status: response.status, body: parsed};
+    }
+
+    function badge(status) {
+        const good = ['ANALYZED', 'MEMORY_COMMITTED', 'MEMORIZED'];
+        const bad = ['SOFT_DELETED', 'FAILED'];
+        const cls = good.includes(status) ? 'good' : (bad.includes(status) ? 'bad' : '');
+        return `<span class="badge ${cls}">${status}</span>`;
+    }
+
+    async function load() {
+        const files = await api('GET', '/api/v1/files');
+        const stats = await api('GET', '/api/v1/meta/lifecycle');
+        const version = await api('GET', '/api/v1/version');
+
+        const cards = [];
+        if (version.body && version.body.storage) {
+            const storage = version.body.storage;
+            for (const [name, value] of Object.entries(storage)) {
+                cards.push(`<div class="stat-card"><div class="number">${value}</div>`
+                    + `<div class="name">${name.replace(/([A-Z])/g, ' $1')}</div></div>`);
+            }
+        }
+        document.getElementById('stat-cards').innerHTML = cards.join('');
+
+        const list = Array.isArray(files.body) ? files.body : [];
+        const rows = list.map(file =>
+            `<tr><td>${file.objectId}</td><td>${file.fileName}</td><td>${badge(file.status)}</td>`
+            + `<td>${file.sizeBytes}</td><td>${file.rawDataRemoved}</td>`
+            + `<td><a href="/api/v1/objects/${file.objectId}/dna">DNA</a></td></tr>`);
+        document.getElementById('object-table').innerHTML =
+            `<table><thead><tr><th>object</th><th>file</th><th>status</th><th>bytes</th>`
+            + `<th>raw removed</th><th>semantic record</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+
+        const box = document.getElementById('memory-output');
+        box.innerHTML = `<span class="dim">${list.length} object(s) in the memory DB ·`
+            + ` lifecycle events: ${stats.body && stats.body.totalEvents !== undefined
+                ? stats.body.totalEvents : '?'}</span>`;
+        box.classList.add('visible');
+    }
+
+    load();
+</script>
+</body>
+</html>

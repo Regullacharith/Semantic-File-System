@@ -3,9 +3,6 @@ package com.sfs.contracts.semantic;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * Read-only projection of a Semantic DNA record for inspection.
- */
 public record SemanticDnaView(
         String objectId,
         String schemaVersion,
@@ -21,9 +18,6 @@ public record SemanticDnaView(
         int embeddingDimensions,
         FidelityProfileView fidelity) {
 
-    /**
-     * Canonical constructor.
-     */
     public SemanticDnaView {
         Objects.requireNonNull(objectId, "objectId must not be null");
         Objects.requireNonNull(schemaVersion, "schemaVersion must not be null");
@@ -65,7 +59,8 @@ public record SemanticDnaView(
         return embeddingDimensions > 0;
     }
 
-    public record EntityView(String name, String type, int mentions) {
+    public record EntityView(String name, String type, int mentions,
+                             List<String> aliases, List<EntityAttributeView> attributes) {
         public EntityView {
             Objects.requireNonNull(name, "name must not be null");
             Objects.requireNonNull(type, "type must not be null");
@@ -75,10 +70,26 @@ public record SemanticDnaView(
             if (mentions < 1) {
                 throw new IllegalArgumentException("mentions must be at least 1");
             }
+            aliases = aliases == null ? List.of() : List.copyOf(aliases);
+            attributes = attributes == null ? List.of() : List.copyOf(attributes);
+        }
+
+        public EntityView(String name, String type, int mentions) {
+            this(name, type, mentions, List.of(), List.of());
         }
     }
 
-    public record FactView(String statement, boolean critical, double confidence) {
+    public record EntityAttributeView(String key, String value) {
+        public EntityAttributeView {
+            Objects.requireNonNull(key, "attribute key must not be null");
+            Objects.requireNonNull(value, "attribute value must not be null");
+        }
+    }
+
+    public record FactView(String statement, boolean critical, double confidence,
+                           List<String> qualifiers, boolean negated,
+                           List<String> conditions, String numericValue,
+                           String unit, String dateValue, int sectionIndex) {
         public FactView {
             Objects.requireNonNull(statement, "statement must not be null");
             if (statement.isBlank()) {
@@ -87,15 +98,25 @@ public record SemanticDnaView(
             if (confidence < 0.0 || confidence > 1.0) {
                 throw new IllegalArgumentException("confidence must be between 0.0 and 1.0");
             }
+            if (sectionIndex < -1) {
+                throw new IllegalArgumentException("section index must be -1 or valid");
+            }
+            qualifiers = qualifiers == null ? List.of() : List.copyOf(qualifiers);
+            conditions = conditions == null ? List.of() : List.copyOf(conditions);
         }
 
-        /** @return confidence as a whole percentage, for display */
+        public FactView(String statement, boolean critical, double confidence) {
+            this(statement, critical, confidence, List.of(), false, List.of(),
+                    null, null, null, -1);
+        }
+
         public int confidencePercent() {
             return (int) Math.round(confidence * 100);
         }
     }
 
-    public record RelationshipView(String subject, String type, String object) {
+    public record RelationshipView(String subject, String type, String object,
+                                   List<String> qualifiers, double confidence) {
         public RelationshipView {
             Objects.requireNonNull(subject, "subject must not be null");
             Objects.requireNonNull(type, "type must not be null");
@@ -103,10 +124,20 @@ public record SemanticDnaView(
             if (subject.isBlank() || type.isBlank() || object.isBlank()) {
                 throw new IllegalArgumentException("relationship parts must not be blank");
             }
+            if (confidence < 0.0 || confidence > 1.0) {
+                throw new IllegalArgumentException("confidence must be between 0.0 and 1.0");
+            }
+            qualifiers = qualifiers == null ? List.of() : List.copyOf(qualifiers);
+        }
+
+        public RelationshipView(String subject, String type, String object) {
+            this(subject, type, object, List.of(), 0.5);
         }
     }
 
-    public record StructureNodeView(String heading, int level, int order) {
+    public record StructureNodeView(String heading, int level, int order,
+                                    Integer parentOrder, String purpose,
+                                    List<Integer> factIndexes) {
         public StructureNodeView {
             Objects.requireNonNull(heading, "heading must not be null");
             if (heading.isBlank()) {
@@ -118,6 +149,14 @@ public record SemanticDnaView(
             if (order < 0) {
                 throw new IllegalArgumentException("order must not be negative");
             }
+            if (parentOrder != null && parentOrder >= order) {
+                throw new IllegalArgumentException("parent order must precede node order");
+            }
+            factIndexes = factIndexes == null ? List.of() : List.copyOf(factIndexes);
+        }
+
+        public StructureNodeView(String heading, int level, int order) {
+            this(heading, level, order, null, "present content", List.of());
         }
     }
 

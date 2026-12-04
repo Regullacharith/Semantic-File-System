@@ -59,14 +59,22 @@ public final class SearchEngine implements SearchService {
     private List<SearchResult> exactLookup(ParsedQuery parsed) {
         String objectId = parsed.exactLookupId().orElseThrow();
         return memoryDatabase.loadSearchData().stream()
-                .filter(row -> row.objectId().equals(objectId) && row.searchable())
+                .filter(row -> row.objectId().equals(objectId))
                 .findFirst()
-                .map(row -> List.of(toResult(row, 1.0,
-                        List.of(
-                                new SearchEvidence(SearchEvidence.EvidenceType.SUMMARY,
-                                        "Exact Object ID lookup."),
-                                new SearchEvidence(SearchEvidence.EvidenceType.VECTOR_SIMILARITY,
-                                        "Resolved directly by identifier, not by similarity.")))))
+                .map(row -> {
+                    List<SearchEvidence> evidence = new ArrayList<>(List.of(
+                            new SearchEvidence(SearchEvidence.EvidenceType.SUMMARY,
+                                    "Exact Object ID lookup."),
+                            new SearchEvidence(SearchEvidence.EvidenceType.VECTOR_SIMILARITY,
+                                    "Resolved directly by identifier, not by similarity.")));
+                    if (!row.searchable()) {
+                        evidence.add(new SearchEvidence(
+                                SearchEvidence.EvidenceType.SUMMARY,
+                                "The object exists but is currently " + row.state()
+                                        + " and is excluded from meaning-based search."));
+                    }
+                    return List.of(toResult(row, 1.0, evidence));
+                })
                 .orElse(List.of());
     }
 

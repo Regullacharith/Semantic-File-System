@@ -1,49 +1,35 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout :: page(~{:: #error-content})}"
-      lang="en">
-
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-    <title>Error</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SFS — Error</title>
+    <link rel="stylesheet" th:href="@{/css/v2.css}">
 </head>
-
 <body>
-
-<div id="error-content">
-
-    <section class="page-intro">
-        <p class="error-status" th:text="${error.status}">404</p>
-        <h1 class="page-title" th:text="${error.title}">Page not found</h1>
-        <p class="page-lead" th:text="${error.summary}">There is nothing at this address.</p>
-    </section>
-
-    <section class="panel panel--error">
-        <p class="error-guidance" th:text="${error.guidance}">Check the address and try again.</p>
-
-        <p class="error-path" th:if="${error.hasRequestedPath()}">
-            <span class="error-path__label">Requested address</span>
-            <code class="error-path__value" th:text="${error.requestedPath}">/unknown</code>
-        </p>
-
-        <p class="error-assurance" th:unless="${error.serverError}">
-            Nothing was imported, analyzed, reconstructed or deleted by this request.
-        </p>
-    </section>
-
+<header>
+    <div class="brand">
+        <h1>SFS</h1>
+        <span class="version" th:text="${error.status}">ERROR</span>
+    </div>
+    <nav>
+        <a href="/">Dashboard</a>
+        <a href="/memory-db">Memory DB</a>
+    </nav>
+</header>
+<main>
     <section class="panel">
-        <h2 class="panel__title">Go to a working page</h2>
-        <ul class="error-links">
-            <li th:each="item : ${page.navigation}" th:if="${item.available}">
-                <a th:href="@{${item.path}}"
-                   th:text="${item.label}"
-                   th:title="${item.description}"
-                   class="error-links__link">Page</a>
-                <span class="error-links__hint" th:text="${item.description}">Description</span>
-            </li>
-        </ul>
+        <h2 th:text="${error.title}">Something went wrong</h2>
+        <div class="finding bad">
+            <div class="dimension" th:text="${error.status}">404</div>
+            <span th:text="${error.summary}">There is nothing at this address.</span>
+        </div>
+        <p class="hint">The request was refused explicitly — nothing is guessed, nothing is hidden.</p>
     </section>
-
-</div>
-
+</main>
+<footer>
+    <span>Semantic File System</span>
+    <span>the request was refused, not swallowed</span>
+</footer>
 </body>
 </html>

@@ -3,9 +3,6 @@ package com.sfs.contracts.security;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * The security and privacy configuration are presented for inspection.
- */
 public record SecuritySettingsView(
         List<SensitiveTypePolicy> typePolicies,
         boolean embeddingsExcludeSecrets,

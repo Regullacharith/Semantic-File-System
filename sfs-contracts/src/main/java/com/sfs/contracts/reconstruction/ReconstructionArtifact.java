@@ -2,9 +2,6 @@ package com.sfs.contracts.reconstruction;
 
 import java.util.Objects;
 
-/**
- * A generated reconstruction artifact for download.
- */
 public record ReconstructionArtifact(
         String jobId,
         String fileName,

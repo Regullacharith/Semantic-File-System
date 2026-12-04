@@ -3,9 +3,6 @@ package com.sfs.contracts.reconstruction;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Application-facing contract for semantic reconstruction.
-*/
 public interface ReconstructionService {
 
     ReconstructionJobView requestReconstruction(String objectId);

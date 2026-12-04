@@ -17,7 +17,7 @@ public record EffectiveConfiguration(String schema, Map<String, Object> values) 
 
     public static EffectiveConfiguration of(String serverAddress, String serverPort,
                                             String memoryPath, String keysDir,
-                                            String secureDir, String profile,
+                                            String secureDir,
                                             String allowNonLoopback) {
         if (!isLoopback(serverAddress) && !"true".equalsIgnoreCase(allowNonLoopback)) {
             throw new IllegalStateException(
@@ -33,7 +33,6 @@ public record EffectiveConfiguration(String schema, Map<String, Object> values) 
         values.put("sfs.memory.path", memoryPath);
         values.put("sfs.security.keys-dir", keysDir);
         values.put("sfs.security.secure-dir", secureDir);
-        values.put("sfs.profile", profile);
         values.put("loopbackEnforced", !isLoopback(serverAddress)
                 ? "false (explicitly overridden)" : "true");
         return new EffectiveConfiguration(SCHEMA, values);

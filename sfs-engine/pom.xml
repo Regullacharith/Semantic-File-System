@@ -8,38 +8,18 @@
     <parent>
         <groupId>com.sfs</groupId>
         <artifactId>sfs-parent</artifactId>
-        <version>0.1.0-SNAPSHOT</version>
+        <version>2.0.1</version>
     </parent>
 
     <artifactId>sfs-engine</artifactId>
-    <packaging>jar</packaging>
+    <packaging>pom</packaging>
 
     <name>SFS Engine</name>
-    <description>
-        Semantic Engine subsystem : orchestrator, adapter-routed
-        input, deterministic semantic pipeline, change detection cache,
-        background worker and analysis levels. Produces Semantic DNA records
-        for text documents and persists them as semantic records. Since
-        the input routing and text handling live in sfs-adapters.
-    </description>
 
-    <dependencies>
-        <dependency>
-            <groupId>com.sfs</groupId>
-            <artifactId>sfs-core</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.sfs</groupId>
-            <artifactId>sfs-contracts</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.sfs</groupId>
-            <artifactId>sfs-security</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.sfs</groupId>
-            <artifactId>sfs-adapters</artifactId>
-        </dependency>
-    </dependencies>
+    <modules>
+        <module>analysis</module>
+        <module>adapters</module>
+        <module>semantic-representation-system</module>
+        <module>reconstruction-rules-system</module>    </modules>
 
 </project>

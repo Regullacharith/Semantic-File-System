@@ -7,12 +7,13 @@ import java.util.Map;
 public final class OverallFidelity {
 
     private static final Map<FidelityDimension, Double> WEIGHTS = Map.of(
-            FidelityDimension.SEMANTIC, 0.15,
+            FidelityDimension.SEMANTIC, 0.10,
             FidelityDimension.STRUCTURAL, 0.15,
             FidelityDimension.FACTUAL, 0.25,
-            FidelityDimension.ENTITY, 0.15,
+            FidelityDimension.ENTITY, 0.10,
             FidelityDimension.RELATIONSHIP, 0.10,
-            FidelityDimension.COMPLETENESS, 0.20);
+            FidelityDimension.COMPLETENESS, 0.15,
+            FidelityDimension.UNSUPPORTED, 0.15);
 
     private OverallFidelity() {
     }

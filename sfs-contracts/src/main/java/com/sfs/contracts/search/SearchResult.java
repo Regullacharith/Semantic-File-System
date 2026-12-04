@@ -5,9 +5,6 @@ import com.sfs.contracts.file.FileStatus;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * One matching semantic record.
- */
 public record SearchResult(
         String objectId,
         String displayName,
@@ -16,9 +13,6 @@ public record SearchResult(
         String summary,
         List<SearchEvidence> evidence) {
 
-    /**
-     * Canonical constructor.
-     */
     public SearchResult {
         Objects.requireNonNull(objectId, "objectId must not be null");
         Objects.requireNonNull(displayName, "displayName must not be null");
@@ -39,7 +33,6 @@ public record SearchResult(
             throw new IllegalArgumentException("relevance must be between 0.0 and 1.0");
         }
 
-        // A result  evidence 
         if (evidence.isEmpty()) {
             throw new IllegalArgumentException("a result must carry at least one piece of evidence");
         }
@@ -50,10 +43,7 @@ public record SearchResult(
     public boolean isMemorized() {
         return status.isRawDataRemoved();
     }
-    
-    /**
-     * Relevance expressed as a whole percentage, for display.
-     */
+
     public int relevancePercent() {
         return (int) Math.round(relevance * 100);
     }

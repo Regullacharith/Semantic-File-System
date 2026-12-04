@@ -38,9 +38,18 @@ public class FileApiController {
     static final String AUTH_HEADER = "X-SFS-Credential";
 
     private final FileApplicationService fileApplicationService;
+    private final com.sfs.app.automation.SemanticFileService semanticFileService;
+    private final com.sfs.contracts.security.AuthenticationService authenticationService;
+    private final com.sfs.contracts.security.AuthorizationService authorizationService;
 
-    public FileApiController(FileApplicationService fileApplicationService) {
+    public FileApiController(FileApplicationService fileApplicationService,
+                             com.sfs.app.automation.SemanticFileService semanticFileService,
+                             com.sfs.contracts.security.AuthenticationService authenticationService,
+                             com.sfs.contracts.security.AuthorizationService authorizationService) {
         this.fileApplicationService = fileApplicationService;
+        this.semanticFileService = semanticFileService;
+        this.authenticationService = authenticationService;
+        this.authorizationService = authorizationService;
     }
 
     @GetMapping("/files")
@@ -54,8 +63,29 @@ public class FileApiController {
     }
 
     @PostMapping(value = "/files", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<OperationResponse> importJson(@RequestBody FileImportApiRequest request) {
-        return created(fileApplicationService.importFile(request));
+    public ResponseEntity<OperationResponse> importJson(
+            @RequestBody tools.jackson.databind.JsonNode body) {
+        if (body != null && body.hasNonNull("format")) {
+            return created(reanalyzed(body.toString()));
+        }
+        if (body == null || !body.hasNonNull("content")) {
+            throw new ApiExceptions.PayloadRejected(
+                "The import body must carry at least a fileName and content.");
+        }
+        return created(fileApplicationService.importFile(new FileImportApiRequest(
+                body.hasNonNull("fileName") ? body.get("fileName").asText()
+                        : body.get("content").asText().split("\n", 2)[0] + ".txt",
+                body.get("content").asText(),
+                body.hasNonNull("contentType") ? body.get("contentType").asText()
+                        : "text/plain")));
+    }
+
+    private OperationResponse reanalyzed(String envelope) {
+        try {
+            return OperationResponse.from(semanticFileService.importSemanticFile(envelope));
+        } catch (IllegalArgumentException e) {
+            throw new ApiExceptions.PayloadRejected(e.getMessage());
+        }
     }
 
     @PostMapping(value = "/files", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -86,6 +116,9 @@ public class FileApiController {
             throw new ApiExceptions.PayloadRejected("The uploaded file could not be read.");
         }
 
+        if (semanticFileService.looksLikeSemanticFile(content)) {
+            return created(reanalyzed(content));
+        }
         return created(fileApplicationService.importFile(
                 new FileImportApiRequest(fileName, content, upload.getContentType())));
     }
@@ -146,6 +179,25 @@ public class FileApiController {
     @GetMapping("/objects/{objectId}/dna")
     public SemanticRecordResponse getSemanticRecord(@PathVariable String objectId) {
         return fileApplicationService.getSemanticRecord(objectId);
+    }
+
+    @GetMapping("/objects/{objectId}/semantic-file")
+    public org.springframework.http.ResponseEntity<String> semanticFile(
+            @PathVariable String objectId,
+            @RequestHeader(name = AUTH_HEADER, required = false) String credential) {
+        var principal = authenticationService.authenticate(credential)
+                .orElseThrow(com.sfs.app.service.ApplicationException::authenticationRequired);
+        if (!authorizationService.isPermitted(principal,
+                com.sfs.contracts.security.Capability.READ)) {
+            throw com.sfs.app.service.ApplicationException.notPermitted("read");
+        }
+        String envelope = semanticFileService.export(objectId);
+        String fileName = semanticFileService.exportName(objectId);
+        return org.springframework.http.ResponseEntity.ok()
+                .header("Content-Disposition", "attachment; filename=\"" + fileName
+                        + ".sfs\"")
+                .header("Content-Type", "application/json")
+                .body(envelope);
     }
 
     private ResponseEntity<OperationResponse> created(OperationResponse response) {

@@ -64,11 +64,32 @@ public class FileApplicationService {
             throw ApplicationException.validationFailed(result.message());
         }
 
+        FileOperationResult analysis =
+                fileService.requestAnalysis(result.objectId());
+        if (!analysis.successful()) {
+            throw ApplicationException.invalidState(analysis.message());
+        }
+
         return OperationResponse.from(result);
     }
 
     public OperationResponse analyze(String objectId) {
         FileSummary file = requireFile(objectId);
+
+        String state = file.status().name();
+        boolean alreadyAnalyzed = state.equals("ANALYZED")
+                || state.equals("MEMORIZABLE") || state.equals("MEMORY_COMMITTED");
+        if (alreadyAnalyzed) {
+            return OperationResponse.from(FileOperationResult.success(objectId,
+                    "This object is already analyzed" + (state.equals("MEMORY_COMMITTED")
+                            ? " and its semantic memory is committed" : "")
+                            + "; the automation pipeline keeps it current."));
+        }
+
+        if (state.equals("ANALYZING")) {
+            return OperationResponse.from(FileOperationResult.success(objectId,
+                    "Analysis is already in progress for this object."));
+        }
 
         if (!file.status().allowsAnalysis()) {
             throw ApplicationException.invalidState(
@@ -143,6 +164,11 @@ public class FileApplicationService {
         requireCapability(principal, Capability.MEMORIZE);
 
         FileSummary file = requireFile(objectId);
+
+        if (file.status().name().equals("MEMORY_COMMITTED")) {
+            return OperationResponse.from(FileOperationResult.success(objectId,
+                    "Semantic memory is already committed for this object."));
+        }
 
         if (!file.status().allowsMemorize()) {
             throw ApplicationException.invalidState(

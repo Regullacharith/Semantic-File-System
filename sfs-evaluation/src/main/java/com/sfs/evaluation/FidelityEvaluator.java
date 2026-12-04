@@ -2,8 +2,8 @@ package com.sfs.evaluation;
 
 import com.sfs.contracts.evaluation.FidelityDimension;
 import com.sfs.contracts.evaluation.FidelityReportView;
-import com.sfs.core.dna.DnaCanonical;
-import com.sfs.core.dna.SemanticDna;
+import com.sfs.engine.representation.dna.DnaCanonical;
+import com.sfs.engine.representation.dna.SemanticDna;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -24,6 +24,8 @@ public final class FidelityEvaluator {
             new RelationshipEvaluator();
     private final CompletenessEvaluator completenessEvaluator =
             new CompletenessEvaluator();
+    private final UnsupportedEvaluator unsupportedEvaluator =
+            new UnsupportedEvaluator();
 
     public FidelityReport evaluate(String jobId, EvaluationInput input) {
         Objects.requireNonNull(jobId, "jobId must not be null");
@@ -35,17 +37,19 @@ public final class FidelityEvaluator {
         EntityScore entity = entityEvaluator.evaluate(input);
         RelationshipScore relationship = relationshipEvaluator.evaluate(input);
         CompletenessScore completeness = completenessEvaluator.evaluate(input);
+        UnsupportedScore unsupported = unsupportedEvaluator.evaluate(input);
 
         List<ErrorCategory> errors = errorsOf(input.dna(), structural, factual,
                 entity, relationship, semantic);
         List<CalibrationRecord> calibration = ConfidenceCalibration.calibrate(input);
         double overall = OverallFidelity.compute(dimensionScores(semantic,
-                structural, factual, entity, relationship, completeness),
+                structural, factual, entity, relationship, completeness, unsupported),
                 factual.critical());
 
         SemanticDna dna = input.dna();
         return new FidelityReport(jobId, input.objectId(), semantic, structural,
-                factual, entity, relationship, completeness, errors, calibration,
+                factual, entity, relationship, completeness, unsupported,
+                errors, calibration,
                 overall, input.hasOriginal()
                         ? input.originalText().getBytes(StandardCharsets.UTF_8).length
                         : 0,
@@ -107,6 +111,14 @@ public final class FidelityEvaluator {
                 report.completeness().unitsPresent() + " of "
                         + report.completeness().unitsTotal()
                         + " semantic material units survived."));
+        findings.add(new FidelityReportView.EvaluationFinding(
+                FidelityDimension.UNSUPPORTED,
+                report.unsupported().claimsUnsupported() == 0
+                        && report.unsupported().inventedValues().isEmpty(),
+                report.unsupported().claimsUnsupported() + " unsupported claim(s) of "
+                        + report.unsupported().claimsTotal() + " extracted; "
+                        + report.unsupported().inventedValues().size()
+                        + " invented value(s)."));
         return List.copyOf(findings);
     }
 
@@ -147,7 +159,8 @@ public final class FidelityEvaluator {
 
     private Map<FidelityDimension, Double> dimensionScores(SemanticScore semantic,
             StructuralScore structural, FactualScore factual, EntityScore entity,
-            RelationshipScore relationship, CompletenessScore completeness) {
+            RelationshipScore relationship, CompletenessScore completeness,
+            UnsupportedScore unsupported) {
         Map<FidelityDimension, Double> scores = new java.util.EnumMap<>(
                 FidelityDimension.class);
         scores.put(FidelityDimension.SEMANTIC, semantic.toDimensionScore());
@@ -156,6 +169,7 @@ public final class FidelityEvaluator {
         scores.put(FidelityDimension.ENTITY, entity.toDimensionScore());
         scores.put(FidelityDimension.RELATIONSHIP, relationship.toDimensionScore());
         scores.put(FidelityDimension.COMPLETENESS, completeness.toDimensionScore());
+        scores.put(FidelityDimension.UNSUPPORTED, unsupported.toDimensionScore());
         return scores;
     }
 

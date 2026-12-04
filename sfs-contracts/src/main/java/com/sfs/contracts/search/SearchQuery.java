@@ -2,28 +2,16 @@ package com.sfs.contracts.search;
 
 import java.util.Objects;
 
-/**
- * A semantic search request.
- */
 public record SearchQuery(String text, int maxResults) {
 
-    /** Default result count when the caller does not specify one. */
     public static final int DEFAULT_MAX_RESULTS = 20;
 
-    /** Upper bound, guarding against a request for an unbounded result set. */
     public static final int MAX_ALLOWED_RESULTS = 100;
 
-    /** Longest accepted query, guarding against pathological input. */
     public static final int MAX_QUERY_LENGTH = 500;
 
-    /**
-     * Object ID shape produced by the current identifier scheme.
-     */
-    private static final String OBJECT_ID_PATTERN = "^sfs-obj-[0-9]{4}-[a-zA-Z0-9]+$";
+    private static final String OBJECT_ID_PATTERN = "^sfs-obj-[a-z0-9]{26}$";
 
-    /**
-     * Canonical constructor.
-     */
     public SearchQuery {
         Objects.requireNonNull(text, "text must not be null");
 
@@ -42,13 +30,9 @@ public record SearchQuery(String text, int maxResults) {
         }
     }
 
-    /**
-     * Creates a query with the default result limit.
-     */
     public static SearchQuery of(String text) {
         return new SearchQuery(text, DEFAULT_MAX_RESULTS);
     }
-
 
     public boolean isObjectIdLookup() {
         return text.matches(OBJECT_ID_PATTERN);

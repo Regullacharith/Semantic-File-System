@@ -1,9 +1,9 @@
 package com.sfs.memory;
 
-import com.sfs.core.dna.DnaCanonical;
-import com.sfs.core.dna.EmbeddingRef;
-import com.sfs.core.dna.StoredDna;
-import com.sfs.core.dna.SemanticDna;
+import com.sfs.engine.representation.dna.DnaCanonical;
+import com.sfs.engine.representation.dna.EmbeddingRef;
+import com.sfs.engine.representation.dna.StoredDna;
+import com.sfs.engine.representation.dna.SemanticDna;
 
 import java.sql.Blob;
 import java.sql.Connection;
@@ -120,7 +120,7 @@ public final class H2MemoryDatabase implements AutoCloseable {
                 dna.topics().stream().map(topic -> new Object[]{topic.name()}).toList());
         try (PreparedStatement statement = connection.prepareStatement(
                 "INSERT INTO entity (object_id, dna_version, idx, name, type, mentions) VALUES (?, ?, ?, ?, ?, ?)")) {
-            List<com.sfs.core.dna.Entity> entities = dna.entities();
+            List<com.sfs.engine.representation.dna.Entity> entities = dna.entities();
             for (int i = 0; i < entities.size(); i++) {
                 statement.setString(1, objectId);
                 statement.setInt(2, version);
@@ -134,7 +134,7 @@ public final class H2MemoryDatabase implements AutoCloseable {
         }
         try (PreparedStatement statement = connection.prepareStatement(
                 "INSERT INTO fact (object_id, dna_version, idx, statement, critical, confidence) VALUES (?, ?, ?, ?, ?, ?)")) {
-            List<com.sfs.core.dna.Fact> facts = dna.facts();
+            List<com.sfs.engine.representation.dna.Fact> facts = dna.facts();
             for (int i = 0; i < facts.size(); i++) {
                 statement.setString(1, objectId);
                 statement.setInt(2, version);
@@ -148,7 +148,7 @@ public final class H2MemoryDatabase implements AutoCloseable {
         }
         try (PreparedStatement statement = connection.prepareStatement(
                 "INSERT INTO relationship (object_id, dna_version, idx, subject, type, object) VALUES (?, ?, ?, ?, ?, ?)")) {
-            List<com.sfs.core.dna.Relationship> relationships = dna.relationships();
+            List<com.sfs.engine.representation.dna.Relationship> relationships = dna.relationships();
             for (int i = 0; i < relationships.size(); i++) {
                 statement.setString(1, objectId);
                 statement.setInt(2, version);
@@ -162,7 +162,7 @@ public final class H2MemoryDatabase implements AutoCloseable {
         }
         try (PreparedStatement statement = connection.prepareStatement(
                 "INSERT INTO structure_node (object_id, dna_version, idx, heading, level, order_idx) VALUES (?, ?, ?, ?, ?, ?)")) {
-            List<com.sfs.core.dna.StructureNode> nodes = dna.structure();
+            List<com.sfs.engine.representation.dna.StructureNode> nodes = dna.structure();
             for (int i = 0; i < nodes.size(); i++) {
                 statement.setString(1, objectId);
                 statement.setInt(2, version);
@@ -176,7 +176,7 @@ public final class H2MemoryDatabase implements AutoCloseable {
         }
         try (PreparedStatement statement = connection.prepareStatement(
                 "INSERT INTO reconstruction_rule (object_id, dna_version, idx, rule_id, rule_type, version) VALUES (?, ?, ?, ?, ?, ?)")) {
-            List<com.sfs.core.dna.ReconstructionRuleRef> rules = dna.reconstructionRules();
+            List<com.sfs.engine.representation.dna.ReconstructionRuleRef> rules = dna.reconstructionRules();
             for (int i = 0; i < rules.size(); i++) {
                 statement.setString(1, objectId);
                 statement.setInt(2, version);
@@ -190,7 +190,7 @@ public final class H2MemoryDatabase implements AutoCloseable {
         }
         try (PreparedStatement statement = connection.prepareStatement(
                 "INSERT INTO security_reference (object_id, dna_version, idx, reference_id, sensitive_type, semantic_role, location) VALUES (?, ?, ?, ?, ?, ?, ?)")) {
-            List<com.sfs.core.dna.ProtectedReference> references =
+            List<com.sfs.engine.representation.dna.ProtectedReference> references =
                     dna.security().protectedReferences();
             for (int i = 0; i < references.size(); i++) {
                 statement.setString(1, objectId);
@@ -254,7 +254,7 @@ public final class H2MemoryDatabase implements AutoCloseable {
             insert.setInt(2, dna.dnaVersion());
             insert.setString(3, dna.embedding().algorithm());
             insert.setInt(4, dna.embedding().dimensions());
-            insert.setString(5, com.sfs.core.dna.Json.write(dna.embedding().vector()));
+            insert.setString(5, com.sfs.engine.representation.dna.Json.write(dna.embedding().vector()));
             insert.executeUpdate();
         }
     }
@@ -275,7 +275,7 @@ public final class H2MemoryDatabase implements AutoCloseable {
             statement.setString(1, objectId);
             try (ResultSet rows = statement.executeQuery()) {
                 while (rows.next()) {
-                    SemanticDna dna = DnaCanonical.deserialize(rows.getString(2));
+                    SemanticDna dna = deserializeDna(rows.getString(2));
                     history.add(new StoredDna(dna, rows.getString(3), previous,
                             rows.getTimestamp(4).toInstant()));
                     previous = rows.getString(3);
@@ -452,13 +452,20 @@ public final class H2MemoryDatabase implements AutoCloseable {
         }
     }
 
-    public List<com.sfs.core.rules.RuleSet> loadRuleSets() {
-        List<com.sfs.core.rules.RuleSet> sets = new ArrayList<>();
+        private final java.util.concurrent.atomic.AtomicLong loadRuleSetFailures =
+            new java.util.concurrent.atomic.AtomicLong();
+
+public List<com.sfs.engine.rules.RuleSet> loadRuleSets() {
+        List<com.sfs.engine.rules.RuleSet> sets = new ArrayList<>();
         try (Statement statement = connection.createStatement();
              ResultSet rows = statement.executeQuery(
                      "SELECT rules_json FROM ruleset ORDER BY object_id")) {
             while (rows.next()) {
-                sets.add(com.sfs.core.rules.RuleSetCanonical.parse(rows.getString(1)));
+                try {
+                    sets.add(com.sfs.engine.rules.RuleSetCanonical.parse(rows.getString(1)));
+                } catch (IllegalArgumentException unsupportedSchema) {
+                    loadRuleSetFailures.incrementAndGet();
+                }
             }
             return List.copyOf(sets);
         } catch (SQLException e) {
@@ -695,6 +702,14 @@ public final class H2MemoryDatabase implements AutoCloseable {
         try {
             connection.close();
         } catch (SQLException ignored) {
+        }
+    }
+
+    private static SemanticDna deserializeDna(String canonicalJson) {
+        try {
+            return DnaCanonical.deserialize(canonicalJson);
+        } catch (IllegalArgumentException unsupported) {
+            return new com.sfs.engine.representation.dna.DnaMigrator().migrate(canonicalJson);
         }
     }
 }

@@ -4,7 +4,7 @@ import com.sfs.contracts.evaluation.EvaluationAvailability;
 import com.sfs.contracts.evaluation.EvaluationService;
 import com.sfs.contracts.evaluation.FidelityReportView;
 import com.sfs.contracts.reconstruction.ReconstructionService;
-import com.sfs.core.dna.DnaRepository;
+import com.sfs.engine.representation.dna.DnaRepository;
 import com.sfs.lifecycle.store.RawContentStore;
 
 import java.nio.charset.StandardCharsets;
@@ -57,7 +57,7 @@ public final class FidelityEvaluationService implements EvaluationService {
         if (original == null) {
             return EvaluationAvailability.originalUnavailable();
         }
-        com.sfs.core.dna.StoredDna stored = dnaRepository.find(objectId)
+        com.sfs.engine.representation.dna.StoredDna stored = dnaRepository.find(objectId)
                 .orElseThrow(() -> new IllegalStateException(
                         "a completed reconstruction exists for " + objectId
                                 + " but its semantic memory is missing; refusing "

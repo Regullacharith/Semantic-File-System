@@ -10,9 +10,18 @@ import java.util.Objects;
 public class SearchApplicationService {
 
     private final SearchService searchService;
+    private final SearchAutomationHook automationHook;
 
     public SearchApplicationService(SearchService searchService) {
+        this(searchService, (objectId, exactLookup) -> {
+        });
+    }
+
+    public SearchApplicationService(SearchService searchService,
+                                    SearchAutomationHook automationHook) {
         this.searchService = Objects.requireNonNull(searchService, "searchService must not be null");
+        this.automationHook = Objects.requireNonNull(automationHook,
+                "automationHook must not be null");
     }
 
     public SearchApiResponse search(SearchApiRequest request) {
@@ -25,6 +34,11 @@ public class SearchApplicationService {
             throw ApplicationException.validationFailed(e.getMessage());
         }
 
-        return SearchApiResponse.from(searchService.search(query));
+        SearchApiResponse response = SearchApiResponse.from(searchService.search(query));
+        if (!response.results().isEmpty()) {
+            automationHook.onSearched(response.results().getFirst().objectId(),
+                    "OBJECT_ID_LOOKUP".equals(response.retrievalMode()));
+        }
+        return response;
     }
 }

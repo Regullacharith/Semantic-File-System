@@ -1,8 +1,5 @@
 package com.sfs.contracts.reconstruction;
 
-/**
- * Lifecycle state of a reconstruction job.
- */
 public enum ReconstructionStatus {
 
     QUEUED("Queued", "Accepted and waiting to start.", false, false),

@@ -5,14 +5,12 @@ import com.sfs.contracts.semantic.ProtectedReferenceView.SensitiveType;
 import java.util.Objects;
 import java.util.Set;
 
-/**
- * The configured handling policy for category of sensitive value.
- */
 public record SensitiveTypePolicy(
         SensitiveType sensitiveType,
         HandlingPolicy handling,
         boolean locked,
         String rationale) {
+
     private static final Set<SensitiveType> NEVER_REVERSIBLE = Set.of(SensitiveType.PASSWORD);
 
     public SensitiveTypePolicy {

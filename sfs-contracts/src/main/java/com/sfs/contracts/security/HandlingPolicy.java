@@ -1,8 +1,5 @@
 package com.sfs.contracts.security;
 
-/**
- * handle detected sensitive value.
- */
 public enum HandlingPolicy {
 
     REDACT("Redact",

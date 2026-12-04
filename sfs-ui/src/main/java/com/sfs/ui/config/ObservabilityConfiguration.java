@@ -4,7 +4,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.env.Environment;
 
 import java.util.Arrays;
 
@@ -28,7 +27,6 @@ public class ObservabilityConfiguration {
 
     @Bean
     public EffectiveConfiguration effectiveConfiguration(
-            Environment environment,
             @Value("${server.address}") String serverAddress,
             @Value("${server.port}") String serverPort,
             @Value("${sfs.memory.path}") String memoryPath,
@@ -36,8 +34,6 @@ public class ObservabilityConfiguration {
             @Value("${sfs.security.secure-dir}") String secureDir,
             @Value("${SFS_ALLOW_NON_LOOPBACK:false}") String allowNonLoopback) {
         return EffectiveConfiguration.of(serverAddress, serverPort, memoryPath,
-                keysDir, secureDir,
-                String.join(",", Arrays.asList(environment.getActiveProfiles())),
-                allowNonLoopback);
+                keysDir, secureDir, allowNonLoopback);
     }
 }
